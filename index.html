@@ -2,146 +2,138 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Jujutsu Shenanigans Poll</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jujutsu Shenanigans Favorite Character Poll</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <style>
-body {
-    margin: 0;
-    font-family: 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #0f172a, #020617);
-    color: white;
+  /* --- Reset & Base --- */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #1f1c2c, #928dab);
+    color: #fff;
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100vh;
-}
-
-.container {
-    width: 400px;
-    background: rgba(30,41,59,0.9);
-    padding: 25px;
-    border-radius: 16px;
-    box-shadow: 0 0 30px rgba(56,189,248,0.2);
-}
-
-h1 {
+  }
+  /* --- Container --- */
+  .poll-container {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 40px 30px;
+    border-radius: 20px;
+    width: 350px;
+    backdrop-filter: blur(10px);
     text-align: center;
-    color: #38bdf8;
-}
-
-button {
-    width: 100%;
-    margin: 6px 0;
-    padding: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    transition: transform 0.3s ease;
+  }
+  .poll-container:hover {
+    transform: scale(1.03);
+  }
+  h1 {
+    margin-bottom: 25px;
+    font-size: 1.8em;
+    color: #ffd700;
+    text-shadow: 0 0 10px #ffd700;
+  }
+  /* --- Buttons --- */
+  .character-btn {
+    display: block;
+    background: rgba(255,255,255,0.1);
     border: none;
-    border-radius: 8px;
-    background: #1e293b;
-    color: white;
+    padding: 12px 20px;
+    margin: 10px 0;
+    border-radius: 12px;
+    font-size: 1em;
+    color: #fff;
     cursor: pointer;
-    transition: 0.2s;
-}
-
-button:hover {
-    background: #38bdf8;
-    color: black;
-}
-
-.bar {
-    height: 18px;
-    border-radius: 6px;
-    background: #38bdf8;
-    margin-top: 4px;
-}
+    transition: all 0.3s ease;
+    width: 100%;
+  }
+  .character-btn:hover {
+    background: rgba(255, 215, 0, 0.8);
+    color: #1f1c2c;
+    transform: translateX(5px);
+  }
+  /* --- Results --- */
+  .results {
+    margin-top: 25px;
+    display: none;
+    text-align: left;
+  }
+  .result-bar {
+    background: rgba(255,255,255,0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 10px 0;
+    position: relative;
+    height: 25px;
+  }
+  .result-fill {
+    background: #ffd700;
+    height: 100%;
+    width: 0;
+    border-radius: 12px;
+    transition: width 1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    font-weight: 600;
+    color: #1f1c2c;
+  }
 </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Jujutsu Shenanigans</h1>
-    <div id="voteSection"></div>
-    <div id="resultsSection" style="display:none;"></div>
+<div class="poll-container">
+  <h1>Vote Your Favorite Character!</h1>
+  <button class="character-btn" data-character="Yuji Itadori">Yuji Itadori</button>
+  <button class="character-btn" data-character="Megumi Fushiguro">Megumi Fushiguro</button>
+  <button class="character-btn" data-character="Nobara Kugisaki">Nobara Kugisaki</button>
+  <button class="character-btn" data-character="Satoru Gojo">Satoru Gojo</button>
+
+  <div class="results">
+    <h2>Results:</h2>
+    <div class="result-bar"><div class="result-fill" data-character="Yuji Itadori">0%</div></div>
+    <div class="result-bar"><div class="result-fill" data-character="Megumi Fushiguro">0%</div></div>
+    <div class="result-bar"><div class="result-fill" data-character="Nobara Kugisaki">0%</div></div>
+    <div class="result-bar"><div class="result-fill" data-character="Satoru Gojo">0%</div></div>
+  </div>
 </div>
 
 <script>
-// 🔥 REPLACE WITH YOUR FIREBASE CONFIG
-const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    databaseURL: "https://YOUR_PROJECT.firebaseio.com",
-    projectId: "YOUR_PROJECT",
-    storageBucket: "YOUR_PROJECT.appspot.com",
-    messagingSenderId: "",
-    appId: ""
-};
+  const votes = {
+    "Yuji Itadori": 0,
+    "Megumi Fushiguro": 0,
+    "Nobara Kugisaki": 0,
+    "Satoru Gojo": 0
+  };
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+  const buttons = document.querySelectorAll('.character-btn');
+  const resultsDiv = document.querySelector('.results');
+  const resultFills = document.querySelectorAll('.result-fill');
 
-const characters = [
-"Yuji","Gojo","Hakari","Mahito","Todo",
-"Higuruma","Nanami","Mechamaru","Naoya",
-"Haruta","Locust Guy","Yuki","Charles","Mei Mei"
-];
-
-const voteSection = document.getElementById("voteSection");
-const resultsSection = document.getElementById("resultsSection");
-
-let hasVoted = localStorage.getItem("voted");
-
-function showVoting() {
-    voteSection.innerHTML = "<h3>Vote your favorite</h3>";
-
-    characters.forEach(char => {
-        const btn = document.createElement("button");
-        btn.innerText = char;
-        btn.onclick = () => vote(char);
-        voteSection.appendChild(btn);
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      const character = button.dataset.character;
+      votes[character]++;
+      showResults();
+      buttons.forEach(btn => btn.disabled = true);
     });
-}
+  });
 
-function vote(character) {
-    if (hasVoted) return;
-
-    const ref = db.ref("votes/" + character);
-    ref.transaction(current => (current || 0) + 1);
-
-    localStorage.setItem("voted", "true");
-    hasVoted = true;
-
-    showResults();
-}
-
-function showResults() {
-    voteSection.style.display = "none";
-    resultsSection.style.display = "block";
-
-    db.ref("votes").on("value", snapshot => {
-        const data = snapshot.val() || {};
-        resultsSection.innerHTML = "<h3>Live Results</h3>";
-
-        let total = Object.values(data).reduce((a,b)=>a+b,0);
-
-        characters.forEach(char => {
-            let count = data[char] || 0;
-            let percent = total ? ((count/total)*100).toFixed(1) : 0;
-
-            const div = document.createElement("div");
-            div.innerHTML = `
-                <strong>${char}</strong> - ${count} (${percent}%)
-                <div class="bar" style="width:${percent}%"></div>
-            `;
-            resultsSection.appendChild(div);
-        });
+  function showResults() {
+    resultsDiv.style.display = 'block';
+    const totalVotes = Object.values(votes).reduce((a,b) => a + b, 0);
+    resultFills.forEach(fill => {
+      const char = fill.dataset.character;
+      const percent = totalVotes ? Math.round((votes[char]/totalVotes) * 100) : 0;
+      fill.style.width = percent + '%';
+      fill.textContent = percent + '%';
     });
-}
-
-// Logic flow
-if (hasVoted) {
-    showResults();
-} else {
-    showVoting();
-}
+  }
 </script>
 
 </body>
