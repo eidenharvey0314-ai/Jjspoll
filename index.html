@@ -3,130 +3,144 @@
 <head>
 <meta charset="UTF-8">
 <title>Jujutsu Shenanigans Poll</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
 <style>
-    body {
-        font-family: Arial, sans-serif;
-        background: #0f172a;
-        color: white;
-        text-align: center;
-        padding: 30px;
-    }
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f172a, #020617);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
 
-    h1 {
-        color: #38bdf8;
-    }
+.container {
+    width: 400px;
+    background: rgba(30,41,59,0.9);
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 0 30px rgba(56,189,248,0.2);
+}
 
-    .poll-container {
-        max-width: 500px;
-        margin: auto;
-        background: #1e293b;
-        padding: 20px;
-        border-radius: 12px;
-    }
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
 
-    button {
-        display: block;
-        width: 100%;
-        margin: 8px 0;
-        padding: 10px;
-        background: #334155;
-        color: white;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: 0.2s;
-    }
+button {
+    width: 100%;
+    margin: 6px 0;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #1e293b;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
 
-    button:hover {
-        background: #38bdf8;
-        color: black;
-    }
+button:hover {
+    background: #38bdf8;
+    color: black;
+}
 
-    .results {
-        margin-top: 20px;
-        text-align: left;
-    }
-
-    .bar {
-        height: 20px;
-        background: #38bdf8;
-        margin-top: 4px;
-        border-radius: 6px;
-    }
+.bar {
+    height: 18px;
+    border-radius: 6px;
+    background: #38bdf8;
+    margin-top: 4px;
+}
 </style>
 </head>
 <body>
 
-<h1>🔥 Jujutsu Shenanigans Poll 🔥</h1>
-<p>Vote your favorite character</p>
-
-<div class="poll-container" id="poll"></div>
-
-<div class="results" id="results"></div>
+<div class="container">
+    <h1>Jujutsu Shenanigans</h1>
+    <div id="voteSection"></div>
+    <div id="resultsSection" style="display:none;"></div>
+</div>
 
 <script>
+// 🔥 REPLACE WITH YOUR FIREBASE CONFIG
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT.firebaseio.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "",
+    appId: ""
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
 const characters = [
-    "Yuji", "Gojo", "Hakari", "Mahito", "Todo",
-    "Higuruma", "Nanami", "Mechamaru", "Naoya",
-    "Haruta", "Locust Guy", "Yuki", "Charles", "Mei Mei"
+"Yuji","Gojo","Hakari","Mahito","Todo",
+"Higuruma","Nanami","Mechamaru","Naoya",
+"Haruta","Locust Guy","Yuki","Charles","Mei Mei"
 ];
 
-// Load votes or initialize
-let votes = JSON.parse(localStorage.getItem("votes")) || {};
-characters.forEach(c => {
-    if (!votes[c]) votes[c] = 0;
-});
+const voteSection = document.getElementById("voteSection");
+const resultsSection = document.getElementById("resultsSection");
 
-// Prevent revoting
-let hasVoted = localStorage.getItem("hasVoted");
+let hasVoted = localStorage.getItem("voted");
 
-// Render poll buttons
-const pollDiv = document.getElementById("poll");
+function showVoting() {
+    voteSection.innerHTML = "<h3>Vote your favorite</h3>";
 
-characters.forEach(char => {
-    let btn = document.createElement("button");
-    btn.innerText = char;
-    btn.onclick = () => vote(char);
-    pollDiv.appendChild(btn);
-});
+    characters.forEach(char => {
+        const btn = document.createElement("button");
+        btn.innerText = char;
+        btn.onclick = () => vote(char);
+        voteSection.appendChild(btn);
+    });
+}
 
 function vote(character) {
-    if (hasVoted) {
-        alert("You already voted!");
-        return;
-    }
+    if (hasVoted) return;
 
-    votes[character]++;
-    localStorage.setItem("votes", JSON.stringify(votes));
-    localStorage.setItem("hasVoted", true);
+    const ref = db.ref("votes/" + character);
+    ref.transaction(current => (current || 0) + 1);
+
+    localStorage.setItem("voted", "true");
     hasVoted = true;
 
     showResults();
 }
 
-// Show results
 function showResults() {
-    const resultsDiv = document.getElementById("results");
-    resultsDiv.innerHTML = "<h2>Results</h2>";
+    voteSection.style.display = "none";
+    resultsSection.style.display = "block";
 
-    let total = Object.values(votes).reduce((a, b) => a + b, 0);
+    db.ref("votes").on("value", snapshot => {
+        const data = snapshot.val() || {};
+        resultsSection.innerHTML = "<h3>Live Results</h3>";
 
-    characters.forEach(char => {
-        let count = votes[char];
-        let percent = total ? ((count / total) * 100).toFixed(1) : 0;
+        let total = Object.values(data).reduce((a,b)=>a+b,0);
 
-        let div = document.createElement("div");
-        div.innerHTML = `
-            <strong>${char}</strong> - ${count} votes (${percent}%)
-            <div class="bar" style="width:${percent}%"></div>
-        `;
-        resultsDiv.appendChild(div);
+        characters.forEach(char => {
+            let count = data[char] || 0;
+            let percent = total ? ((count/total)*100).toFixed(1) : 0;
+
+            const div = document.createElement("div");
+            div.innerHTML = `
+                <strong>${char}</strong> - ${count} (${percent}%)
+                <div class="bar" style="width:${percent}%"></div>
+            `;
+            resultsSection.appendChild(div);
+        });
     });
 }
 
-// Show results immediately if already voted
+// Logic flow
 if (hasVoted) {
     showResults();
+} else {
+    showVoting();
 }
 </script>
 
